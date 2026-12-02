@@ -124,10 +124,11 @@ nav li a:hover,nav li a:focus-visible{background:rgba(231,198,107,.14);color:var
 /* desktop: every section fits the browser height */
 @media(min-width:900px){
   .desk{min-height:calc(100vh - var(--navh,69px));min-height:calc(100svh - var(--navh,69px))}
-  .fit.file{width:min(600px,calc((100svh - var(--navh,69px) - clamp(28px,4vh,56px) - clamp(22px,5vh,44px) - 120px)*.8));min-width:300px}
-  #crew{min-height:calc(100vh - var(--navh,69px));min-height:calc(100svh - var(--navh,69px));display:flex;flex-direction:column;justify-content:center;padding-block:clamp(24px,4vh,48px)}
+  .fit.file{width:min(600px,calc((100svh - var(--navh,69px) - 64px - clamp(22px,5vh,44px) - 120px)*.8));min-width:300px}
+  .desk{padding-top:64px}
+  #crew{min-height:calc(100vh - var(--navh,69px));min-height:calc(100svh - var(--navh,69px));display:flex;flex-direction:column;justify-content:center;padding-block:64px clamp(24px,4vh,48px)}
   #crew>.wrap{width:100%}
-  #crew .crew{max-width:none;column-gap:28px;row-gap:30px;width:min(100%,calc(((100svh - var(--navh,69px) - var(--hdr,150px) - 30px - clamp(24px,4vh,48px) - clamp(22px,5vh,44px) - 72px - 24px) / 2) * 1.6 * 3 + 56px))}
+  #crew .crew{max-width:none;column-gap:28px;row-gap:30px;width:min(100%,calc(((100svh - var(--navh,69px) - var(--hdr,150px) - 30px - 64px - clamp(22px,5vh,44px) - 72px - 24px) / 2) * 1.6 * 3 + 56px))}
   #crew .secttl{font-size:clamp(38px,5vh,58px)}
   #crew .sub{margin:8px auto clamp(26px,3.6vh,40px)}
   #crew{padding-inline:max(2.2vw,20px)}
@@ -137,12 +138,24 @@ nav li a:hover,nav li a:focus-visible{background:rgba(231,198,107,.14);color:var
   .desk{padding-bottom:calc(clamp(22px,5vh,44px) + 72px)}
   #crew{padding-bottom:calc(clamp(22px,5vh,44px) + 72px)}
 }
+.scrollcue.up svg{animation-name:bobup}
+@keyframes bobup{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.scrollcue.up.flow{margin:6px auto 10px}
+@media(min-width:900px){
+  /* up cues sit at the top of each section, mirroring the down cues */
+  #about>.scrollcue.up.flow,.desk>.scrollcue.up.flow,#crew>.scrollcue.up.flow,#contact>.scrollcue.up.flow{position:absolute;z-index:2;left:50%;top:6px;bottom:auto;transform:translateX(-50%);margin:0}
+  #contact{position:relative;padding-top:64px}
+}
 /* about: Starline flight deck */
-#about{position:relative;overflow:hidden;padding:clamp(28px,5vw,64px) max(4vw,14px) 28px;background:
- radial-gradient(1.5px 1.5px at 12% 18%,#F3E8CC 50%,transparent 51%),radial-gradient(1px 1px at 27% 72%,#F3E8CC 50%,transparent 51%),radial-gradient(1.5px 1.5px at 44% 9%,#E7C66B 50%,transparent 51%),radial-gradient(1px 1px at 63% 84%,#F3E8CC 50%,transparent 51%),radial-gradient(1.5px 1.5px at 81% 26%,#F3E8CC 50%,transparent 51%),radial-gradient(1px 1px at 92% 64%,#E7C66B 50%,transparent 51%),radial-gradient(1px 1px at 6% 88%,#F3E8CC 50%,transparent 51%),radial-gradient(1px 1px at 53% 46%,#B9AECF 50%,transparent 51%),
- radial-gradient(70% 60% at 108% 110%,rgba(124,88,200,.45),transparent 60%),radial-gradient(50% 50% at -8% -10%,rgba(231,198,107,.12),transparent 60%),linear-gradient(180deg,#0B0716,#140D24 60%,#1A1329)}
-#about::before{content:"";position:absolute;right:-12vw;bottom:-30vw;width:58vw;height:58vw;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4A3478,#24183E 55%,#120B22 75%);box-shadow:0 0 120px rgba(124,88,200,.35);opacity:.55;pointer-events:none}
-#about::after{content:"";position:absolute;right:-30vw;bottom:-4vw;width:96vw;height:14vw;border-radius:50%;border:2px solid rgba(231,198,107,.22);transform:rotate(-14deg);pointer-events:none}
+/* backdrop: the Starline's interior bulkhead wall */
+#about{position:relative;overflow:hidden;padding:clamp(28px,5vw,64px) max(4vw,14px) 28px;background:#181027}
+/* the wall sits on its own GPU layer so the animated deck never forces it to repaint */
+#about::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;will-change:transform;transform:translateZ(0);background:
+ radial-gradient(70% 45% at 50% -8%,rgba(168,139,224,.22),transparent 70%),
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='240'%3E%3Crect x='0' y='238' width='360' height='2' fill='%23000' fill-opacity='.55'/%3E%3Crect x='0' y='0' width='360' height='1' fill='%23A88BE0' fill-opacity='.09'/%3E%3Crect x='358' y='0' width='2' height='240' fill='%23000' fill-opacity='.5'/%3E%3Crect x='0' y='0' width='1' height='240' fill='%23A88BE0' fill-opacity='.07'/%3E%3Ccircle cx='13' cy='13' r='3.4' fill='%23000' fill-opacity='.45'/%3E%3Ccircle cx='13' cy='12.6' r='2.3' fill='%233D2F5C'/%3E%3Ccircle cx='13' cy='225' r='3.4' fill='%23000' fill-opacity='.45'/%3E%3Ccircle cx='13' cy='224.6' r='2.3' fill='%233D2F5C'/%3E%3Ccircle cx='345' cy='13' r='3.4' fill='%23000' fill-opacity='.45'/%3E%3Ccircle cx='345' cy='12.6' r='2.3' fill='%233D2F5C'/%3E%3Ccircle cx='345' cy='225' r='3.4' fill='%23000' fill-opacity='.45'/%3E%3Ccircle cx='345' cy='224.6' r='2.3' fill='%233D2F5C'/%3E%3C/svg%3E") center top/360px 240px repeat,
+ repeating-linear-gradient(90deg,rgba(255,255,255,.012) 0 1px,transparent 1px 3px),
+ linear-gradient(180deg,#201733,#181027 55%,#120C1F)}
+#about::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;will-change:transform;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(5,3,10,.55) 100%)}
 .deckwrap{position:relative;z-index:1;container-type:inline-size;margin:0 auto;width:min(100%,1400px)}
 .deck{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);grid-template-rows:auto auto auto;grid-template-areas:"top top top" "man view mods" "log log log";gap:1.3cqw;padding:1.6cqw;border-radius:2.4cqw;background:linear-gradient(170deg,#3B2D5C,#271C40 55%,#1C1430);border:2px solid rgba(231,198,107,.45);box-shadow:0 0 0 .5cqw #140D24,0 0 0 calc(.5cqw + 2px) rgba(231,198,107,.25),0 3cqw 6cqw rgba(0,0,0,.6);position:relative}
 .deck::before,.deck::after{content:none;position:absolute;top:1cqw;width:.7cqw;height:.7cqw;min-width:6px;min-height:6px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#F0D38A,#7A6230 70%);left:1cqw}
@@ -185,6 +198,10 @@ nav li a:hover,nav li a:focus-visible{background:rgba(231,198,107,.14);color:var
 .dk-man{grid-area:man;padding:1.4cqw;display:flex;flex-direction:column;gap:1cqw}
 .dk-man .ph{position:relative;border-radius:.6cqw;overflow:hidden;border:1px solid rgba(231,198,107,.35)}
 .dk-man .ph{background:#0A0612}
+/* manifest: carved into the deck like the readout panels */
+.dk-man.scrn{background:linear-gradient(180deg,#1A1229,#1F1633);border:0;box-shadow:inset 0 3px 6px rgba(0,0,0,.6),inset 0 1px 1px rgba(0,0,0,.5)}
+.dk-man.scrn::after{content:none}
+.dk-man .ph{border:0;box-shadow:0 2px 6px rgba(0,0,0,.45);background:transparent}
 .dk-man img{display:block;width:100%;height:auto}
 .dk-man dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:.5cqw 1cqw;font-family:'VT323','Courier New',monospace;font-size:max(16px,1.42cqw);line-height:1.05}
 .dk-man dt{color:#A88BE0;letter-spacing:.1em}
@@ -197,9 +214,15 @@ nav li a:hover,nav li a:focus-visible{background:rgba(231,198,107,.14);color:var
 .log-term .ch{opacity:0}.log-term .ch.on{opacity:1}
 .log-term .cur{background:#F0C36A}
 @media(prefers-reduced-motion:reduce){.log-term .ch{opacity:1}}
+.knob,.needle2{will-change:transform}
+.mod,.dk-log,.dk-man{contain:layout paint}
+#about.idle *{animation-play-state:paused!important}
 /* instrument modules */
 .dk-mods{grid-area:mods;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.3cqw}
-.mod{display:flex;align-items:center;gap:1.4cqw;min-width:0;padding:1cqw 1.6cqw;border-radius:1.2cqw;background:linear-gradient(180deg,#1E1531,#150E24);border:1.5px solid rgba(231,198,107,.3)}
+.mod{display:flex;align-items:center;justify-content:space-between;gap:1.4cqw;min-width:0;padding:1cqw 1.6cqw;border-radius:1.2cqw;position:relative;background:linear-gradient(180deg,#1A1229,#1F1633);border:0;box-shadow:inset 0 3px 6px rgba(0,0,0,.6),inset 0 1px 1px rgba(0,0,0,.5)}
+
+.mod>div:last-child{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-end;text-align:right}
+.mod .mval{max-width:100%}
 .mod .ins{flex:0 0 auto;height:52px}
 .mod .ins{max-width:40%}
 .mod .ins svg{display:block;height:100%;width:auto;max-width:100%;margin:0 auto}
@@ -218,8 +241,8 @@ nav li a:hover,nav li a:focus-visible{background:rgba(231,198,107,.14);color:var
 @media(prefers-reduced-motion:reduce){.needle,.knob,.lamp,.cur,.dk-lights i,.crt .tag1{animation:none}}
 /* desktop: fit the screen; photo | screen + log | readouts */
 @media(min-width:900px){
-  #about{min-height:calc(100vh - var(--navh,69px));min-height:calc(100svh - var(--navh,69px));display:flex;flex-direction:column;justify-content:center;padding-top:10px;padding-bottom:calc(clamp(22px,5vh,44px) + 58px);padding-inline:max(.9vw,10px)}
-  #about{--avail:calc(100svh - var(--navh,69px) - 10px - clamp(22px,5vh,44px) - 76px)}
+  #about{min-height:calc(100vh - var(--navh,69px));min-height:calc(100svh - var(--navh,69px));display:flex;flex-direction:column;justify-content:center;padding-top:64px;padding-bottom:calc(clamp(22px,5vh,44px) + 58px);padding-inline:max(.9vw,10px)}
+  #about{--avail:calc(100svh - var(--navh,69px) - 64px - clamp(22px,5vh,44px) - 76px)}
   .deckwrap{width:min(100%,1800px)}
   /* the row height is solved so photo (4:5) + screen (16:9) + readouts exactly fill the width, capped by the screen height */
   .deck{--P:clamp(14px,1.3vw,24px);--G:clamp(10px,1vw,18px);--T:clamp(44px,6.6vh,68px);--cap:24px;--mw:clamp(300px,23cqw,430px);
@@ -329,7 +352,11 @@ nav li a:hover,nav li a:focus-visible{background:rgba(231,198,107,.14);color:var
 .flip .inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.3,.7,.2,1)}
 .flip.on .inner{transform:rotateY(180deg)}
 @media(prefers-reduced-motion:reduce){.flip .inner{transition:none}}
-.flip .face{position:absolute;inset:0;backface-visibility:hidden;transform:none!important;cursor:default}
+.flip .face{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden;transform:none!important;cursor:default}
+.flip .face .eotm-tag,.flip .face .crownpos{-webkit-backface-visibility:hidden;backface-visibility:hidden}
+/* Safari can leak the tag and crown through the flip: hide them halfway through the turn */
+.flip .front .eotm-tag,.flip .front .crownpos{transition:visibility 0s .3s}
+.flip.on .front .eotm-tag,.flip.on .front .crownpos{visibility:hidden}
 .flip .face.back{transform:rotateY(180deg)!important}
 .back .bar{justify-content:space-between}
 .back .stripe{height:1.2cqw;min-height:4px;background:linear-gradient(180deg,#141018,#2A2430 60%,#141018);margin:2cqw 0 0;opacity:.85}
@@ -401,6 +428,7 @@ footer .sten{font-size:28px;color:var(--gold2);margin-bottom:6px}
 </header>
 
 <section id="about" aria-labelledby="about-t">
+  <a class="scrollcue up flow" href="#top"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg><span>Title Screen</span></a>
   <div class="deckwrap">
     <div class="deck">
       <div class="dk-top">
@@ -447,12 +475,12 @@ footer .sten{font-size:28px;color:var(--gold2);margin-bottom:6px}
           <div><p class="mlbl">GENRE</p><p class="mval">Sci-Fi Legal Dramedy</p></div>
         </div>
         <div class="mod">
-          <div class="ins" aria-hidden="true"><svg viewBox="0 0 236 64">
-            <text x="1" y="35.5" fill="#B9AECF" font-family="VT323,monospace" font-size="10" letter-spacing="1">FREE</text>
-            <text x="235" y="35.5" fill="#B9AECF" font-family="VT323,monospace" font-size="10" letter-spacing="1" text-anchor="end">CLASS</text>
-            <rect x="40" y="24" width="156" height="16" rx="8" fill="#1A1329" stroke="#3A2A5E" stroke-width="2"/>
-            <g stroke="#3A2A5E" stroke-width="2"><path d="M52 50v10M84 50v6M118 50v12M152 50v6M184 50v10"/></g>
-            <g class="knob"><rect x="106" y="12" width="24" height="40" rx="5" fill="#33264F" stroke="#4A3A6E" stroke-width="2"/><path d="M112 21v22M118 21v22M124 21v22" stroke="#3A2A5E" stroke-width="2"/></g>
+          <div class="ins" aria-hidden="true"><svg viewBox="-2 -4 204 114">
+            <text x="12" y="46" fill="#B9AECF" font-family="VT323,monospace" font-size="14" letter-spacing="1">FREE</text>
+            <text x="188" y="46" fill="#B9AECF" font-family="VT323,monospace" font-size="14" letter-spacing="1" text-anchor="end">CLASS</text>
+            <rect x="12" y="62" width="176" height="16" rx="8" fill="#1A1329" stroke="#3A2A5E" stroke-width="2"/>
+            <g stroke="#3A2A5E" stroke-width="2"><path d="M26 88v10M62 88v6M100 88v12M138 88v6M174 88v10"/></g>
+            <g class="knob"><rect x="88" y="50" width="24" height="40" rx="5" fill="#33264F" stroke="#4A3A6E" stroke-width="2"/><path d="M94 59v22M100 59v22M106 59v22" stroke="#1E1531" stroke-width="2"/></g>
           </svg></div>
           <div><p class="mlbl">THEME</p><p class="mval">Freedom vs. Classism</p></div>
         </div>
@@ -481,6 +509,7 @@ footer .sten{font-size:28px;color:var(--gold2);margin-bottom:6px}
 </section>
 
 <section class="desk" id="story" aria-labelledby="file-t">
+  <a class="scrollcue up flow" href="#about"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg><span>About Us</span></a>
   <h2 class="vh" id="file-t">Case summary</h2>
   <div class="fit file" id="fileFit">
     <div class="stage">
@@ -516,6 +545,7 @@ footer .sten{font-size:28px;color:var(--gold2);margin-bottom:6px}
 </section>
 
 <section class="band leather grain" id="crew" aria-labelledby="crew-t">
+  <a class="scrollcue up flow" href="#story"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg><span>Case Summary</span></a>
   <div class="wrap">
     <h2 class="secttl sten" id="crew-t">CREW MEMBERS</h2>
     <p class="sub">Tap a card to flip it</p>
@@ -525,6 +555,7 @@ footer .sten{font-size:28px;color:var(--gold2);margin-bottom:6px}
 </section>
 
 <section class="band leather grain" id="contact" aria-labelledby="con-t">
+  <a class="scrollcue up flow" href="#crew"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg><span>Crew Members</span></a>
   <div class="wrap">
     <div class="gi">
       <h2 class="gi-tab type" id="con-t">GET INVOLVED</h2>
@@ -763,14 +794,17 @@ io.observe(sec);io.observe(p);})();
 
 /* status needle: jitters around pre-production */
 (()=>{const n=document.querySelector(".needle2");if(!n||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
-const tick=()=>{n.style.transform="rotate("+(-49+(Math.random()*8-4)).toFixed(1)+"deg)";setTimeout(tick,90+Math.random()*320)};tick();})();
+const tick=()=>{if(window.__deckOn===false){setTimeout(tick,400);return}n.style.transform="rotate("+(-49+(Math.random()*8-4)).toFixed(1)+"deg)";setTimeout(tick,90+Math.random()*320)};tick();})();
 
 /* theme slider: tugged back and forth by both sides */
 (()=>{const k=document.querySelector(".knob");if(!k||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
 let base=0,target=0;
 const pull=()=>{target=(Math.random()<.5?-1:1)*(6+Math.random()*16);setTimeout(pull,500+Math.random()*1300)};
-const tick=()=>{base+=(target-base)*.25;const x=base+(Math.random()*6-3);k.style.transform="translateX("+x.toFixed(1)+"px)";setTimeout(tick,55+Math.random()*90)};
+const tick=()=>{if(window.__deckOn===false){setTimeout(tick,400);return}base+=(target-base)*.25;const x=base+(Math.random()*6-3);k.style.transform="translateX("+x.toFixed(1)+"px)";setTimeout(tick,55+Math.random()*90)};
 pull();tick();})();
+
+/* pause the deck's animations while About is off-screen */
+(()=>{const a=document.getElementById("about");if(!a)return;new IntersectionObserver(es=>{const on=es[0].isIntersecting;a.classList.toggle("idle",!on);window.__deckOn=on}).observe(a);window.__deckOn=true;})();
 </script>
 </body>
 </html>
