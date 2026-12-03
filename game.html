@@ -173,8 +173,8 @@ const LINES={
   intro:[
     "Connection established. HQ to escort pilot. This is ELIANA, Headquarters' robotic assistant unit.",
     "By order of the Great Empire of Sorell, you are assigned to Sector 067 of the Outer Galaxy to clear asteroids.",
-    "Your ship can take three hits. After the third, you will be... unalived. Please confirm understanding.",
-    "Each wave is meaner than the last. Luck module loaded. Good luck, pilot. Engage."
+    "Your ship can take 3 hits. After the third, you will be... unalived.",
+    "Each wave of meteors is meaner than the last. Good luck, pilot. Engage."
   ],
   random:[
     "Excellent flying, pilot. Sorell is proud of you. Probably.",
@@ -235,9 +235,9 @@ function nextLine(){const m=commQueue.shift();if(!m){commBusy=false;clearTimeout
   const hold=m.hold!=null?m.hold:2200+m.text.length*40;
   if(m.text)SFX.chirp();speak(m.text);
   // move on after the hold, but never cut Eliana off mid-sentence
-  const done=()=>{commTimer=setTimeout(function wait(){if(!VO.talking()&&!m.out&&m.text){m.out=1;SFX.radioOut()}if(VO.talking()){commTimer=setTimeout(wait,150);return}commTimer=setTimeout(nextLine,VO.on&&m.text?250:0)},hold)};
+    const done=()=>{commTimer=setTimeout(function wait(){if(S.paused){commTimer=setTimeout(wait,150);return}if(!VO.talking()&&!m.out&&m.text){m.out=1;SFX.radioOut()}if(VO.talking()){commTimer=setTimeout(wait,150);return}commTimer=setTimeout(nextLine,VO.on&&m.text?250:0)},hold)};
   if(RM){node.data=m.text;done();return}
-  const step=()=>{node.data=m.text.slice(0,++i);if(i%3===0)SFX.tick();if(i<m.text.length)commTimer=setTimeout(step,24);else done()};step()}
+  const step=()=>{if(S.paused){commTimer=setTimeout(step,150);return}node.data=m.text.slice(0,++i);if(i%3===0)SFX.tick();if(i<m.text.length)commTimer=setTimeout(step,24);else done()};step()}
 function commClear(){clearTimeout(commTimer);commQueue=[];commBusy=false;comm.classList.remove("on");VO.stop()}
 
 
@@ -308,7 +308,7 @@ const AU=(()=>{let ac=null,master=null,sfx=null,mus=null,noiseBuf=null,on=true,m
   function suspend(p){if(!ac)return;p?ac.suspend():ac.resume()}
   function hush(h){if(!ac)return;const t=ac.currentTime;sfx.gain.cancelScheduledValues(t);mus.gain.cancelScheduledValues(t);sfx.gain.setTargetAtTime(h?0:1,t,h?.01:.2);mus.gain.setTargetAtTime(h?0:.3,t,h?.01:.4)}
   return {init,fx,hush,startDrone:startMusic,startMusic,stopMusic,bossMood,setOn,suspend,get on(){return on}}})();
-const SFX=AU.fx;
+const SFX={};for(const k in AU.fx)SFX[k]=(...a)=>{try{AU.fx[k](...a)}catch(e){}};
 
 /* =============== VOICE: ELIANA, robot assistant (browser text-to-speech) ===============
    Speech from the browser can't be run through audio effects, so the "robot" comes from a low, even
@@ -318,11 +318,15 @@ const VO=(()=>{const synth=window.speechSynthesis;let voice=null;
     const pref=["Google UK English Female","Samantha","Microsoft Libby","Microsoft Sonia","Microsoft Aria","Serena","Karen","Moira","Tessa","Victoria","Zira","Female"];
     voice=null;for(const n of pref){voice=vs.find(v=>v.name.includes(n));if(voice)break}if(!voice)voice=vs.find(v=>/GB|UK/.test(v.lang))||vs[0]};
   if(synth){pick();synth.addEventListener&&synth.addEventListener("voiceschanged",pick)}
-  function say(t){if(!AU.on||!synth||!t)return;synth.cancel();const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.lang=voice?voice.lang:"en-GB";u.rate=1;u.pitch=1.05;u.volume=.55;synth.speak(u)}
-  function deep(t){if(!AU.on||!synth||!t)return;synth.cancel();const vs=synth.getVoices().filter(v=>/^en/i.test(v.lang));let m=null;
+  let cur=null;
+  function track(u){const c={started:false,ended:false,at:performance.now()};cur=c;u.onstart=()=>{c.started=true};u.onend=u.onerror=()=>{c.ended=true};return u}
+  // talking until this line's end event; a line the engine never starts within 4s counts as not spoken
+  function talking(){const c=cur;if(!c||c.ended||!AU.on||!synth)return false;if(!c.started&&!synth.speaking&&performance.now()-c.at>4000)return false;return true}
+  function say(t){if(!AU.on||!synth||!t)return;try{synth.resume();synth.cancel();const u=track(new SpeechSynthesisUtterance(t));if(voice)u.voice=voice;u.lang=voice?voice.lang:"en-GB";u.rate=1;u.pitch=1.05;u.volume=.55;synth.speak(u)}catch(e){}}
+  function deep(t){if(!AU.on||!synth||!t)return;try{synth.resume();synth.cancel();cur=null;const vs=synth.getVoices().filter(v=>/^en/i.test(v.lang));let m=null;
     for(const n of ["Google UK English Male","Daniel","Microsoft Guy","Microsoft Ryan","Microsoft David","Microsoft Mark","Fred","Alex","Aaron","Arthur","Rishi","Male"]){m=vs.find(v=>v.name.includes(n));if(m)break}
-    const u=new SpeechSynthesisUtterance(t);if(m)u.voice=m;u.lang=m?m.lang:"en-US";u.rate=.72;u.pitch=0;u.volume=1;synth.speak(u)}
-  return {say,deep,get on(){return AU.on&&!!synth},talking:()=>AU.on&&!!synth&&(synth.speaking||synth.pending),stop:()=>{synth&&synth.cancel()},
+    const u=track(new SpeechSynthesisUtterance(t));if(m)u.voice=m;u.lang=m?m.lang:"en-US";u.rate=.72;u.pitch=0;u.volume=1;synth.speak(u)}catch(e){}}
+  return {say,deep,get on(){return AU.on&&!!synth},talking,stop:()=>{if(cur)cur.ended=true;try{synth&&(synth.resume(),synth.cancel())}catch(e){}},
     pause:p=>{if(!synth)return;p?synth.pause():synth.resume()},supported:!!synth}})();
 function speak(t){VO.say(t)}
 function sayAll(lines,done){let n=lines.length;lines.forEach((t,k)=>commQueue.push({text:t,hold:k===n-1?1600:1400+t.length*35}));
@@ -332,8 +336,8 @@ const _next=nextLine;nextLine=function(){if(commQueue[0]&&commQueue[0].fn){const
 let bag=[];function randomLine(){if(!bag.length){bag=LINES.random.slice();for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}}return bag.pop()}
 
 /* =============== CANVAS =============== */
-let W=0,H=0,DPR=1;
-function resize(){DPR=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);
+let W=0,H=0,DPR=1,EZ=1;
+function resize(){DPR=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;EZ=Math.min(W,H)<600?1.4:1;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);
   if(player){player.x=Math.min(Math.max(player.x,20),W-20);player.y=Math.min(Math.max(player.y,90),H-30)}
   makeStars();if(boss)boss.sprite=null}
 addEventListener("resize",resize);
@@ -348,13 +352,13 @@ const MAXP=240;
 const keys={};
 const SZ={L:{r:34,pts:20},M:{r:22,pts:40},S:{r:13,pts:80}};
 const lv=()=>S.level;
-const speedF=()=>1+(lv()-1)*.12;
-const spawnGap=()=>Math.max(.22,.7-(lv()-1)*.035);
+const speedF=()=>(1+(lv()-1)*.12)*(EZ>1?.88:1);
+const spawnGap=()=>Math.max(.22,.7-(lv()-1)*.035)*EZ;
 const shots=()=>lv()>=11?3:lv()>=6?2:1; // upgrades are rewards for beating the level 5 and 10 Meteorheads
 const hpFor=size=>size==="L"?3+Math.floor((lv()-1)/4):size==="M"?2+Math.floor((lv()-1)/5):1;
 
 function newPlayer(){player={x:W/2,y:H-Math.max(70,H*.12),tx:null,ty:null}}
-function resetRun(){dfx=null;scare=null;S.scarePending=false;$("scareCap").classList.remove("on");AU.hush(false);S.score=0;S.level=1;S.lives=3;S.over=false;S.invuln=1.5;S.deadT=0;S.bossNo=0;S.toSpawn=0;S.pendingFn=null;comets.length=0;orbs.length=0;
+function resetRun(){dfx=null;scare=null;S.scarePending=false;S.scareDone=false;S.scareMissed=false;$("scareCap").classList.remove("on");AU.hush(false);S.score=0;S.level=1;S.lives=3;S.over=false;S.invuln=1.5;S.deadT=0;S.bossNo=0;S.toSpawn=0;S.pendingFn=null;comets.length=0;orbs.length=0;
   bullets.length=0;rocks.length=0;parts.length=0;boss=null;newPlayer();hud()}
 function later(sec,fn){S.pendingT=sec;S.pendingFn=fn}
 
@@ -362,7 +366,7 @@ function later(sec,fn){S.pendingT=sec;S.pendingFn=fn}
 function startLevel(n){S.level=n;S.mode="play";hud();
   if(n%5===0){startBoss();return}
   SFX.level();
-  S.toSpawn=8+n*3;S.spawnT=.5;S.since=0;S.cometT=Math.max(1,3.5-n*.2);banner("LEVEL "+n,n===1?"SECTOR 067 · ASTEROID FIELD":"FIELD DENSITY RISING")}
+  S.toSpawn=Math.round((8+n*3)*(EZ>1?.85:1));S.spawnT=.5;S.since=0;S.cometT=Math.max(1,3.5-n*.2);banner("LEVEL "+n,n===1?"SECTOR 067 · ASTEROID FIELD":"FIELD DENSITY RISING")}
 function levelCleared(){const n=S.level;S.score+=250*n;S.mode="between";
   const next=n+1;
   if(next===2&&!S.replay)say(LINES.flanks);else if(next===3&&!S.replay)say(LINES.comets);else if(next===6){tell(LINES.twin);SFX.reward()}else if(next===11){tell(LINES.triple);SFX.reward()}else if(next%5===2||next%5===4)say(randomLine());
@@ -419,7 +423,8 @@ function startBoss(){const n=S.bossNo||1,grow=n===1?1:n===2?1.15:1.3;const r=Mat
     tx:W/2,ty:0,vx:0,vy:0,wait:0,shake:0,tilt:0,spin:0,
     spitT:0,crumbT:1.2,rainT:0,burst:0,ram:null,beamX:null,beamOn:false};
   $("lvl").style.display="none";$("bossbar").classList.add("on");AU.bossMood(true);hud();
-  if(S.level===25&&!S.scareDone&&(S.forceScare||(NEW_PLAYER&&Math.random()<.1)))S.scarePending=true}
+  if(S.forceScare&&S.level===25)S.scarePending=true;
+  else if(NEW_PLAYER&&!S.scareDone&&(S.level===25||(S.level===30&&S.scareMissed))){const hit=Math.random()<(S.level===25?.1:.5);if(hit)S.scarePending=true;else if(S.level===25)S.scareMissed=true;else S.scareDone=true}}
 function pickTarget(b){b.tx=b.r+16+Math.random()*(W-2*b.r-32);b.ty=bandTop(b)+Math.random()*(bandBot(b)-bandTop(b));b.wait=Math.random()<.35?.3+Math.random()*.6:0}
 // wander: glide to random points with easing + momentum, occasional pauses, tilt into the motion
 function wander(b,dt,speed){if(b.wait>0){b.wait-=dt;b.vx*=.9;b.vy*=.9}else{const dx=b.tx-b.x,dy=b.ty-b.y,d=Math.hypot(dx,dy);
@@ -439,7 +444,7 @@ function updateBoss(dt){const b=boss,f=speedF(),n=S.bossNo||1,low=b.hp<b.max*.5;
   case "idle":{wander(b,dt,sp*(b.grace>0?.5:1));b.mouth=ease(b.mouth,0,8);b.eyes=ease(b.eyes,0,6);b.red=ease(b.red,0,6);
     if(b.grace>0){b.grace-=dt;b.graceT+=dt;if(commBusy&&b.graceT<10)b.grace=Math.max(b.grace,1.2);b.tt=0;break}
     // idle pressure: crumbs lobbed at the player
-    b.crumbT-=dt;if(b.crumbT<=0){b.crumbT=Math.max(.35,.8-n*.08)*(low?.7:1);const x=b.x+(Math.random()-.5)*b.r,y=b.y+b.r*.8,a=aimAt(x,y);fire(x,y,a+(Math.random()-.5)*.18,(210+n*12)*f);fire(x,y,a+(Math.random()-.5)*.6,(180+n*12)*f)}
+    b.crumbT-=dt;if(b.crumbT<=0){b.crumbT=Math.max(.35,.8-n*.08)*(low?.7:1)*EZ;const x=b.x+(Math.random()-.5)*b.r,y=b.y+b.r*.8,a=aimAt(x,y);fire(x,y,a+(Math.random()-.5)*.18,(210+n*12)*f);fire(x,y,a+(Math.random()-.5)*.6,(180+n*12)*f)}
     if(b.tt>Math.max(.7,1.7-n*.15-(low?.4:0))){b.move=chooseMove(b);b.reps=0;setPhase(b,"tele")}break}
   case "tele":{
     b.vx*=.85;b.vy*=.85;b.x+=b.vx*dt;b.y+=b.vy*dt;b.shake=3;b.eyes=ease(b.eyes,1,8);
@@ -453,11 +458,11 @@ function updateBoss(dt){const b=boss,f=speedF(),n=S.bossNo||1,low=b.hp<b.max*.5;
   case "act":
     if(b.move==="scream"){ // wide aimed fans, faster when hurt
       b.mouth=ease(b.mouth,1,10);wander(b,dt,sp*.45);
-      b.spitT-=dt;if(b.spitT<=0){b.spitT=.42;const mx=b.x,my=b.y+b.r*.42,ang=aimAt(mx,my)+(Math.random()-.5)*.12,cnt=n>=3?5:3,gap=.2+Math.random()*.04;
+      b.spitT-=dt;if(b.spitT<=0){b.spitT=.42*EZ;const mx=b.x,my=b.y+b.r*.42,ang=aimAt(mx,my)+(Math.random()-.5)*.12,cnt=n>=3?5:3,gap=.2+Math.random()*.04;
         for(let k=0;k<cnt;k++)fire(mx,my,ang+(k-(cnt-1)/2)*gap+(b.spitAlt?gap/2:0),(200+n*12)*f);b.spitAlt=!b.spitAlt}
       if(b.tt>1.7){pickTarget(b);setPhase(b,"idle")}}
     else if(b.move==="rain"){ // dense slanted downpour with medium rocks mixed in
-      b.shake=1.5;b.rainT-=dt;if(b.rainT<=0){b.rainT=Math.max(.035,.07-n*.005);
+      b.shake=1.5;b.rainT-=dt;if(b.rainT<=0){b.rainT=Math.max(.035,.07-n*.005)*EZ;
         const x=-60+Math.random()*(W+120);makeRock(Math.random()<.3?"M":"S",x,-20,b.wind*f+(Math.random()-.5)*30,(280+Math.random()*120)*f*.9,1)}
       if(b.tt>2.8)tired(b,1.3)}
     else if(b.move==="ram"){ // 2 rams in a row (3 when hurt), shockwave on impact
@@ -467,7 +472,7 @@ function updateBoss(dt){const b=boss,f=speedF(),n=S.bossNo||1,low=b.hp<b.max*.5;
         b.reps++;if(b.reps<(low?2:1)){setPhase(b,"tele")}else{b.vx=0;b.vy=0;b.tx=b.x;b.ty=bandTop(b)+30;b.wait=0;tired(b,1.4);b.returning=true}}}
     else if(b.move==="ring"){ // 3 spiralling bursts while drifting toward the player
       b.spin+=dt*10;if(player)b.x+=Math.max(-90,Math.min(90,player.x-b.x))*dt;
-      b.burst-=dt;if(b.burst<=0){b.burst=.45;SFX.spit();const cnt=14+Math.min(6,n);b.ringOff+=.22;
+      b.burst-=dt;if(b.burst<=0){b.burst=.45*EZ;SFX.spit();const cnt=14+Math.min(6,n);b.ringOff+=.22;
         for(let k=0;k<cnt;k++){const a=b.ringOff+k/cnt*6.28;fire(b.x+Math.cos(a)*b.r*.7,b.y+Math.sin(a)*b.r*.7,a,(185+n*12)*f)}}
       if(b.tt>1.5)tired(b,1.3)}
     else if(b.move==="beams"){ // gate sweep: beams fire straight down side by side, then swing outward (and back in when hurt)
@@ -493,6 +498,7 @@ function seek(m,tx,ty,sp,dt,k){const dx=tx-m.x,dy=ty-m.y,d=Math.hypot(dx,dy)||1,
   m.vx+=(dx/d*want-m.vx)*Math.min(1,dt*6);m.vy+=(dy/d*want-m.vy)*Math.min(1,dt*6);m.x+=m.vx*dt;m.y+=m.vy*dt;return d}
 function updateMinions(dt,f,n){const b=boss;if(!b.minions.length)return;const R=b.r*1.7;const busy=b.grace>0||b.phase==="enter";
   const p=player||{x:W/2,y:H*.8};
+  const act=new Set(b.minions.filter(q=>q.alive).slice(0,3)); // at most 3 attack; the rest circle the Meteorhead quietly
   for(const m of b.minions){
     if(!m.alive){if(n>=4){m.dead+=dt;if(m.dead>14){Object.assign(m,newMinion(m.a,n,m.i));m.x=Math.random()*W}}continue}
     if(m.hit>0)m.hit-=dt;m.a+=dt*(1.1+n*.05);m.st+=dt;
@@ -500,16 +506,16 @@ function updateMinions(dt,f,n){const b=boss;if(!b.minions.length)return;const R=
     switch(m.state){
     case "return":seek(m,ox,oy,520*f,dt,6);if(Math.hypot(ox-m.x,oy-m.y)<55||m.st>3){m.state="orbit";m.st=0}break;
     case "orbit":m.x+=(ox-m.x)*Math.min(1,dt*5);m.y+=(oy-m.y)*Math.min(1,dt*5);m.vx=m.vy=0;
-      if(!busy){m.spitT-=dt;if(m.spitT<=0){m.spitT=4;spitOrb(m.x,m.y,Math.atan2(p.y-m.y,p.x-m.x),170*f)}
+      if(!busy&&act.has(m)){m.spitT-=dt;if(m.spitT<=0){m.spitT=4*EZ;spitOrb(m.x,m.y,Math.atan2(p.y-m.y,p.x-m.x),170*f)}
         m.cool-=dt;const other=b.minions.find(o=>o!==m&&o.alive);
         if(m.cool<=0&&!(other&&other.state!=="orbit"&&other.state!=="return"&&n<4)){m.state=Math.random()<.5?"hunt":"flank";m.st=0;m.side=p.x<W/2?1:-1}}break;
     case "hunt":{const ty=Math.max(110,p.y-260);seek(m,p.x,ty,300*f,dt);if(m.st>1.8){m.state="aim";m.st=0;m.tx=p.x;m.ty=p.y}}break;
     case "aim":m.vx*=.8;m.vy*=.8;m.x+=(Math.random()-.5)*4;if(m.st>.6){const a=Math.atan2(m.ty-m.y,m.tx-m.x),sp=(520+n*15)*f;m.vx=Math.cos(a)*sp;m.vy=Math.sin(a)*sp;m.state="dive";m.st=0}break;
-    case "dive":m.x+=m.vx*dt;m.y+=m.vy*dt;if(m.y>H+60||m.x<-60||m.x>W+60){m.x=Math.random()*W;m.y=-60;m.vx=m.vy=0;m.state="return";m.st=0;m.cool=3.5+Math.random()*2.5}break;
+    case "dive":m.x+=m.vx*dt;m.y+=m.vy*dt;if(m.y>H+60||m.x<-60||m.x>W+60){m.x=Math.random()*W;m.y=-60;m.vx=m.vy=0;m.state="return";m.st=0;m.cool=(3.5+Math.random()*2.5)*EZ}break;
     case "flank":{const tx=m.side>0?W-70:70,ty=Math.min(Math.max(140,p.y-220),H*.55);seek(m,tx,ty,380*f,dt);
       if(m.st>1.2){m.state="volley";m.st=0;m.volley=0;m.spitT=.15}}break;
-    case "volley":m.vx*=.85;m.vy*=.85;m.spitT-=dt;if(m.spitT<=0&&m.volley<2){m.volley++;m.spitT=.55;const a=Math.atan2(p.y-m.y,p.x-m.x);for(const o of [-.22,0,.22])spitOrb(m.x,m.y,a+o,190*f)}
-      if(m.st>1.5){m.state="return";m.st=0;m.cool=3+Math.random()*2.5}break}
+    case "volley":m.vx*=.85;m.vy*=.85;m.spitT-=dt;if(m.spitT<=0&&m.volley<2){m.volley++;m.spitT=.55*EZ;const a=Math.atan2(p.y-m.y,p.x-m.x);for(const o of [-.22,0,.22])spitOrb(m.x,m.y,a+o,190*f)}
+      if(m.st>1.5){m.state="return";m.st=0;m.cool=(3+Math.random()*2.5)*EZ}break}
   }}
 function spitOrb(x,y,a,v){SFX.spit();if(orbs.length<260)orbs.push({x,y,vx:Math.cos(a)*v*.62,vy:Math.sin(a)*v*.62})}
 function minionHit(x,y){const b=boss;if(!b||!b.minions.length)return false;
@@ -593,7 +599,7 @@ function drawBoss(){const b=boss;if(!b.sprite)b.sprite=bossSprite();const s=b.sp
   if(vulnerable(b)){const pg=ctx.createRadialGradient(0,my,0,0,my,mh);pg.addColorStop(0,"rgba(195,168,240,.75)");pg.addColorStop(1,"rgba(195,168,240,0)");ctx.fillStyle=pg;ctx.beginPath();ctx.ellipse(0,my,mw*.8,mh*.8,0,0,6.28);ctx.fill()}
   ctx.strokeStyle="rgba(222,218,228,.4)";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,my+1,mw*1.08,mh*1.12+1,0,.3,Math.PI-.3);ctx.stroke();
   ctx.restore()}
-const beamStart=.95,beamEnd=.11; // radians outward for each eye: starts fanned out, closes to a parallel gap aimed at the ship
+const beamStart=.95,beamEnd=.2; // radians outward for each eye: starts fanned out, closes to a parallel gap aimed at the ship
 function beamAng(b,k){return Math.max(-1.35,Math.min(1.35,(b.beamBase||0)+k*b.beamA))} // never point back upward
 function beamOrigin(b,k){const e=eyePos(b,k);return {x:b.x+k*Math.max(Math.abs(e.x-b.x),34),y:e.y}}
 function beamHits(px,py){const b=boss;if(!b||!b.beamOn)return false;for(const k of [-1,1]){const e=beamOrigin(b,k),a=beamAng(b,k),dx=Math.sin(a),dy=Math.cos(a),vx=px-e.x,vy=py-e.y,t=vx*dx+vy*dy;
@@ -639,7 +645,7 @@ function drawDeath(){const d=dfx;if(!d)return;
 addEventListener("keydown",e=>{const k=e.key.toLowerCase();
   if(!$("callOv").hidden){if(k==="enter"){e.preventDefault();answerCall(true)}return}
   if(["arrowleft","arrowright","arrowup","arrowdown","a","d","w","s"," "].includes(k)){keys[k]=true;e.preventDefault()}
-  if((k==="p"||k==="escape")&&!S.over&&S.mode!=="intro")togglePause();
+  if((k==="p"||k==="escape")&&!S.over)togglePause();
   if(k==="enter"&&S.mode==="intro"&&skipFn)skipFn();
   if(k==="enter"&&!$("overOv").hidden)restart()});
 addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false});
@@ -661,9 +667,9 @@ const SPK_ON='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke
 const SPK_OFF='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" stroke="none"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>';
 function paintVoice(){const b=$("voiceBtn");b.innerHTML=AU.on?SPK_ON:SPK_OFF;b.setAttribute("aria-pressed",AU.on);b.title=AU.on?"Mute sound":"Unmute sound"}
 paintVoice();$("voiceBtn").onclick=()=>{AU.init();AU.setOn(!AU.on);if(!AU.on)VO.stop();else SFX.click();paintVoice();$("voiceBtn").blur()};
-$("resumeBtn").onclick=togglePause;$("pauseBtn").onclick=()=>{if(!S.over&&S.mode!=="intro")togglePause()};
+$("resumeBtn").onclick=togglePause;$("pauseBtn").onclick=()=>{if(!S.over)togglePause()};
 $("againBtn").onclick=restart;
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&!S.paused&&!S.over&&S.mode!=="intro")togglePause()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&!S.paused&&!S.over)togglePause()});
 function getBest(){try{return +localStorage.getItem("labinio-escort-best")||0}catch(e){return 0}}
 function setBest(v){try{localStorage.setItem("labinio-escort-best",v)}catch(e){}}
 function gameOver(){S.over=true;S.mode="over";commClear();AU.stopMusic(true);SFX.over();AU.bossMood(false);const best=getBest();
@@ -717,7 +723,7 @@ function update(dt){
     if(boss&&boss.phase!=="enter"&&(minionHit(b.x,b.y)||bossHit(b.x,b.y))){bullets.splice(i,1)}}
   if(S.mode==="play"&&S.toSpawn>0){S.spawnT-=dt;if(S.spawnT<=0){spawnBurst();S.spawnT=spawnGap()*(.65+Math.random()*.7);S.since=0}}else S.since+=dt;
   const preBoss=(lv()+1)%5===0;
-  if(S.mode==="play"&&!boss&&lv()>=3&&!(preBoss&&S.toSpawn===0)){S.cometT-=dt;if(S.cometT<=0){queueComet();if(lv()>=12&&Math.random()<.3)queueComet();S.cometT=Math.max(1.8,4.8-lv()*.14)*(.7+Math.random()*.6)}}
+  if(S.mode==="play"&&!boss&&lv()>=3&&!(preBoss&&S.toSpawn===0)){S.cometT-=dt;if(S.cometT<=0){queueComet();if(lv()>=12&&Math.random()<.3)queueComet();S.cometT=Math.max(1.8,4.8-lv()*.14)*(.7+Math.random()*.6)*EZ}}
   for(let i=orbs.length-1;i>=0;i--){const o=orbs[i];o.x+=o.vx*dt;o.y+=o.vy*dt;if(o.x<-20||o.x>W+20||o.y<-20||o.y>H+20)orbs.splice(i,1)}
   for(let i=comets.length-1;i>=0;i--){const c=comets[i];if(c.warn>0){c.warn-=dt;continue}c.x+=c.vx*dt;c.y+=c.vy*dt;
     if(c.x<-80||c.x>W+80||c.y>H+80||c.y<-120){comets.splice(i,1);continue}
@@ -790,7 +796,7 @@ resize();resetRun();
 requestAnimationFrame(frame);
 requestAnimationFrame(()=>$("fade").classList.add("out"));
 // test shortcut: game.html?level=5 jumps straight to a level (5 = first Meteorhead)
-function jumpTo(n){$("callOv").hidden=true;AU.init();AU.startDrone();AU.bossMood(false);skipFn=null;skipBtn.hidden=true;commClear();$("overOv").hidden=true;$("pauseOv").hidden=true;S.paused=false;$("bossbar").classList.remove("on");$("lvl").style.display="";
+function jumpTo(n){VO.pause(false);$("callOv").hidden=true;AU.init();AU.startDrone();AU.bossMood(false);skipFn=null;skipBtn.hidden=true;commClear();$("overOv").hidden=true;$("pauseOv").hidden=true;S.paused=false;$("bossbar").classList.remove("on");$("lvl").style.display="";
   resetRun();S.level=n;S.bossNo=Math.floor(n/5);S.mode="between";hud();hideCtrl();
   if(n%5===0){warnBoss();say(bossLine());later(2.5,()=>startLevel(n))}else later(.5,()=>startLevel(n));last=performance.now()}
 
