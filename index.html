@@ -44,6 +44,13 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px
 .navicons a svg{width:clamp(18px,1.35vw,24px);height:auto}
 .navicons a:hover,.navicons a:focus-visible{background:rgba(231,198,107,.14);outline:none}
 .menubtn{order:3}
+nav .navleft{display:flex;align-items:center;gap:clamp(6px,.8vw,14px)}
+.playship{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;color:var(--gold2);transition:transform .2s,color .2s,background .2s}
+.playship svg{width:clamp(22px,1.7vw,30px);height:auto;transform:rotate(0deg)}
+.playship:hover,.playship:focus-visible{color:#FFF0C2;background:rgba(168,139,224,.14);outline:none;transform:translateY(-2px)}
+.launch-fx{position:fixed;inset:0;z-index:200;pointer-events:none;background:#0B0716;opacity:0;transition:opacity .55s ease .35s}
+.launch-fx.on{opacity:1}
+.launch-ship{position:fixed;z-index:201;pointer-events:none;color:var(--gold2);filter:drop-shadow(0 0 10px rgba(240,211,138,.6))}
 nav .brand{display:inline-flex;align-items:center;min-height:44px}
 nav .brand img{height:clamp(24px,2vw,38px);width:auto}
 nav ul{list-style:none;display:flex;gap:4px;margin:0;padding:0;flex-wrap:wrap}
@@ -399,7 +406,10 @@ footer .sten{font-size:28px;color:var(--gold2);margin-bottom:6px}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="ink" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="3" seed="61" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -3.2 0 0 0 2.25" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="c"/><feTurbulence type="turbulence" baseFrequency="0.02" numOctaves="2" seed="71" result="w"/><feDisplacementMap in="c" in2="w" scale="4"/></filter><filter id="inkworn" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.45" numOctaves="4" seed="23" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -4.2 0 0 0 2.6" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="c"/><feTurbulence type="turbulence" baseFrequency="0.03" numOctaves="2" seed="9" result="w"/><feDisplacementMap in="c" in2="w" scale="7"/><feGaussianBlur stdDeviation="0.35"/></filter></defs></svg>
 <nav aria-label="Main">
   <div class="wrap">
+    <div class="navleft">
+    <a class="playship" href="game.html" id="playShip" aria-label="Play Starline Escort, a space shooter game"><svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26"><path d="M12 2.5c2.2 2.6 3.2 5.6 3 9.5l3.6 3.4-.4 2-3.6-1.2-.6 2.3h-4l-.6-2.3-3.6 1.2-.4-2L9 12c-.2-3.9.8-6.9 3-9.5z" fill="currentColor"/><circle cx="12" cy="8.6" r="1.6" fill="#140D24"/><path d="M10.6 18.6 12 21.5l1.4-2.9z" fill="#F0C36A"/></svg></a>
     <a class="brand" href="#top" aria-label="Labinio, back to top"><img src="img/logo-purple.png" alt="LABINIO" width="160" height="31"></a>
+    </div>
     <div class="navright">
     <div class="navicons">
       <a href="https://www.instagram.com/labinio.production/" aria-label="Instagram"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></a>
@@ -805,6 +815,42 @@ pull();tick();})();
 
 /* pause the deck's animations while About is off-screen */
 (()=>{const a=document.getElementById("about");if(!a)return;new IntersectionObserver(es=>{const on=es[0].isIntersecting;a.classList.toggle("idle",!on);window.__deckOn=on}).observe(a);window.__deckOn=true;})();
+
+/* spaceship icon: fly down to the bottom of the screen and fade into the game */
+(()=>{const b=document.getElementById("playShip");if(!b)return;
+b.addEventListener("click",e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||matchMedia("(prefers-reduced-motion:reduce)").matches)return;e.preventDefault();
+  const r=b.querySelector("svg").getBoundingClientRect(),c=b.querySelector("svg").cloneNode(true);
+  const w=document.createElement("div");w.className="launch-ship";w.style.left=r.left+"px";w.style.top=r.top+"px";w.style.width=r.width+"px";w.style.height=r.height+"px";c.style.width="100%";c.style.height="100%";w.appendChild(c);
+  const fx=document.createElement("div");fx.className="launch-fx";document.body.append(fx,w);b.style.visibility="hidden";
+  const tx=innerWidth/2-(r.left+r.width/2),ty=innerHeight-Math.max(70,innerHeight*.12)-(r.top+r.height/2),sc=46/r.width;
+  w.animate([{transform:"translate(0,0) scale(1)"},{transform:`translate(${tx*.45}px,${ty*.35}px) scale(${sc*.8}) rotate(8deg)`,offset:.4},{transform:`translate(${tx}px,${ty}px) scale(${sc})`}],{duration:900,easing:"cubic-bezier(.5,0,.2,1)",fill:"forwards"});
+  requestAnimationFrame(()=>fx.classList.add("on"));
+  setTimeout(()=>{location.href=b.getAttribute("href")},950);
+  addEventListener("pageshow",ev=>{if(ev.persisted){fx.remove();w.remove();b.style.visibility=""}},{once:true});});})();
+</script>
+<script>
+/* Site sounds: tiny Web Audio blips made in code (nothing to download). Only on clicks; shares the game's mute. */
+(()=>{let ac,m;const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+  const on=()=>{try{return localStorage.getItem("labinio-sound")!=="off"}catch(e){return true}};
+  const go=()=>{if(!ac){ac=new C();m=ac.createGain();m.gain.value=.35;m.connect(ac.destination)}if(ac.state==="suspended")ac.resume();return ac.currentTime};
+  const tone=(f,d,ty,v,f2,dl=0)=>{const t=go()+dl,o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(m);o.start(t);o.stop(t+d+.02)};
+  const hiss=(d,v,f1,f2,ty="bandpass",dl=0)=>{const t=go()+dl,n=ac.createBuffer(1,ac.sampleRate*d|0,ac.sampleRate),x=n.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;
+    const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=n;f.type=ty;f.frequency.setValueAtTime(f1,t);f.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f).connect(g).connect(m);s.start(t)};
+  const S={
+    launch:()=>{hiss(1.1,.5,300,3200);tone(110,1.1,"sawtooth",.08,420)},
+    stamp:()=>{tone(90,.18,"sine",.6,45);hiss(.08,.5,1800,400,"lowpass")},
+    flip:()=>hiss(.28,.35,900,3800),
+    open:()=>{tone(520,.08,"triangle",.18);tone(780,.1,"triangle",.14,0,.06)},
+    close:()=>{tone(700,.07,"triangle",.14);tone(470,.09,"triangle",.12,0,.05)},
+    click:()=>tone(1400,.035,"square",.04)};
+  addEventListener("click",e=>{if(!on())return;const t=e.target;
+    if(t.closest("#playShip"))S.launch();
+    else if(t.closest("#openEv"))S.stamp();
+    else if(t.closest("#flip"))S.flip();
+    else if(t.closest(".idc"))S.open();
+    else if(t.closest("#closeEv,#closeCrew")||t.matches("dialog"))S.close();
+    else if(t.closest("a,button,.scrollcue"))S.click()},true);
+})();
 </script>
 </body>
 </html>
